@@ -46,9 +46,22 @@ with tab2:
 with tab3:
     st.subheader("Yaş & Maliyet Segmentli Transfer Karar Matrisi")
 
+    st.markdown("#### Sat-Al Simülatörü (Ayrılacak Oyuncular)")
+    s1, s2, s3 = st.columns(3)
+    sell_rashica = s1.checkbox("Milot Rashica (+€4.0M | +1 Yabancı)")
+    sell_djalo = s2.checkbox("Tiago Djaló (+€3.5M | +1 Yabancı)")
+    sell_cerny = s3.checkbox("Václav Černý (+€4.5M | +1 Yabancı)")
+
+    extra_budget = (4.0 if sell_rashica else 0.0) + (3.5 if sell_djalo else 0.0) + (4.5 if sell_cerny else 0.0)
+    extra_foreign = (1 if sell_rashica else 0) + (1 if sell_djalo else 0) + (1 if sell_cerny else 0)
+
     c1, c2, c3, c4 = st.columns(4)
-    budget = c1.slider("Maksimum Transfer Bütçesi (€M)", 5.0, 25.0, 15.0, 0.5)
-    max_foreign = c2.slider("Maksimum Yabancı Kontenjanı", 0, 4, 2, 1)
+    base_budget = c1.slider("Başlangıç Transfer Bütçesi (€M)", 5.0, 25.0, 15.0, 0.5)
+    base_foreign = c2.slider("Başlangıç Yabancı Kontenjanı", 0, 4, 2, 1)
+    budget = base_budget + extra_budget
+    max_foreign = base_foreign + extra_foreign
+    if extra_budget > 0:
+        st.info(f"Satışlar sonrası **Toplam Bütçe: €{budget:.1f}M** | **Toplam Yabancı Kontenjanı: {max_foreign}**")
     age_filter = c3.multiselect("Yaş Segmenti", ["Genç (<=23)", "Orta Yaş (24-27)", "Tecrübeli (28+)"], default=["Genç (<=23)", "Orta Yaş (24-27)", "Tecrübeli (28+)"])
     pos_groups = ["Sağ Kanat", "Stoper", "Orta Saha", "Bek", "Santrfor"]
     pos_filter = c4.multiselect("Mevki Filtresi", pos_groups, default=pos_groups)
