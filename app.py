@@ -46,21 +46,73 @@ with tab2:
 with tab3:
     st.subheader("Yaş & Maliyet Segmentli Transfer Karar Matrisi")
 
-    c1, c2, c3 = st.columns(3)
+    c1, c2, c3, c4 = st.columns(4)
     budget = c1.slider("Maksimum Transfer Bütçesi (€M)", 5.0, 25.0, 15.0, 0.5)
     max_foreign = c2.slider("Maksimum Yabancı Kontenjanı", 0, 4, 2, 1)
-    age_filter = c3.multiselect("Yaş Segmenti Filtresi", ["Genç (<=23)", "Orta Yaş (24-27)", "Tecrübeli (28+)"], default=["Genç (<=23)", "Orta Yaş (24-27)", "Tecrübeli (28+)"])
+    age_filter = c3.multiselect("Yaş Segmenti", ["Genç (<=23)", "Orta Yaş (24-27)", "Tecrübeli (28+)"], default=["Genç (<=23)", "Orta Yaş (24-27)", "Tecrübeli (28+)"])
+    pos_groups = ["Sağ Kanat", "Stoper", "Orta Saha", "Bek", "Santrfor"]
+    pos_filter = c4.multiselect("Mevki Filtresi", pos_groups, default=pos_groups)
+
+    with st.expander("Etki Skoru & Maaş Skalası Nasıl Hesaplanıyor?"):
+        st.markdown("""
+        **1. Etki Skoru (0–10):** 4 ana parametrenin ağırlıklı ortalamasıdır:
+        * **Taktik & Sistem Uyumu (%35):** Önde baskı, topa sahip olma ve pozisyon içi rol uyumu.
+        * **Darboğaz Çözüm Gücü (%30):** Beşiktaş'ın deplasman/savunma/bitiricilik açıklarını doğrudan kapatma potansiyeli.
+        * **Fiziksel & Tempo Hazırlığı (%20):** Maç temposu, sakatlık geçmişi ve lig seviyesine adaptasyon.
+        * **Maliyet / Yaş Verimliliği (%15):** Bonservis + maaş yüküne göre yeniden satış veya uzun vadeli katkı potansiyeli.
+
+        **2. Süper Lig Maaş Çarpanı (Türkiye Primi):**
+        Büyük 5 ligden (Premier Lig, Serie A, Bundesliga vb.) Türkiye'ye gelen oyuncular, Avrupa'daki **net** maaşlarının ortalama **1.40x – 1.45x** katı net ücret talep etmektedir (ör. Joe Willock: İngiltere net ~€2.75M × 1.45 ≈ **€4.0M/yıl net**).
+        """)
 
     candidates = [
-        {"Oyuncu / Profil": "Bitirici Kanat/Forvet", "Mevki": "FW/W", "Yaş": "Orta Yaş (24-27)", "Maliyet_Sınıfı": "Pahalı (€6M+)", "Maliyet (€M)": 6.5, "Yabancı": 1, "Etki": 8.8, "Çözdüğü Darboğaz": "Bitiricilik (%13.0 -> %15+)"},
-        {"Oyuncu / Profil": "Dinamik 8 Numara", "Mevki": "CM", "Yaş": "Orta Yaş (24-27)", "Maliyet_Sınıfı": "Orta (€3.5-6M)", "Maliyet (€M)": 5.5, "Yabancı": 1, "Etki": 8.2, "Çözdüğü Darboğaz": "Deplasman geçiş kontrolü"},
-        {"Oyuncu / Profil": "Yerli Sol/Sağ Bek", "Mevki": "FB", "Yaş": "Genç (<=23)", "Maliyet_Sınıfı": "Ucuz (€0-3M)", "Maliyet (€M)": 3.0, "Yabancı": 0, "Etki": 6.4, "Çözdüğü Darboğaz": "Yerli rotasyon & bek derinliği"},
-        {"Oyuncu / Profil": "Lider Stoper", "Mevki": "CB", "Yaş": "Orta Yaş (24-27)", "Maliyet_Sınıfı": "Orta (€3.5-6M)", "Maliyet (€M)": 5.0, "Yabancı": 1, "Etki": 7.5, "Çözdüğü Darboğaz": "Savunma dönüşümü (%29.4)"},
-        {"Oyuncu / Profil": "Yerli Genç 6 Numara", "Mevki": "DM", "Yaş": "Genç (<=23)", "Maliyet_Sınıfı": "Ucuz (€0-3M)", "Maliyet (€M)": 2.5, "Yabancı": 0, "Etki": 5.8, "Çözdüğü Darboğaz": "Orta saha direnci"},
-        {"Oyuncu / Profil": "Tecrübeli Golcü", "Mevki": "ST", "Yaş": "Tecrübeli (28+)", "Maliyet_Sınıfı": "Pahalı (€6M+)", "Maliyet (€M)": 7.5, "Yabancı": 1, "Etki": 7.9, "Çözdüğü Darboğaz": "Ceza sahası bitiriciliği"},
+        # Sağ Kanat / Hücum
+        {"Oyuncu": "Edon Zhegrova (Juventus)", "Mevki": "Sağ Kanat", "Yaş": "27 (Orta Yaş)", "Kalan Sözleşme": "3.5 Yıl (2030)", "Maliyet (€M)": 5.0, "Maaş (€M/yıl)": 3.6, "Yabancı": 1, "Taktik": 9.3, "Darboğaz": 9.2, "Tempo": 8.6, "Verim": 9.0, "Etki": 9.1, "Oyuna Uyum": "Yüksek (9.2/10)", "Kadroya Katkısı": "Birebirde adam eksiltme ve direkt skor"},
+        {"Oyuncu": "Dodi Lukebakio (Benfica)", "Mevki": "Sağ Kanat", "Yaş": "29 (Tecrübeli)", "Kalan Sözleşme": "3.5 Yıl (2030)", "Maliyet (€M)": 9.5, "Maaş (€M/yıl)": 3.8, "Yabancı": 1, "Taktik": 8.5, "Darboğaz": 8.6, "Tempo": 8.4, "Verim": 7.6, "Etki": 8.4, "Oyuna Uyum": "Yüksek (8.5/10)", "Kadroya Katkısı": "Ceza sahası bitiriciliği ve tecrübe"},
+        {"Oyuncu": "Fares Ghedjemis (Frosinone)", "Mevki": "Sağ Kanat", "Yaş": "23 (Genç)", "Kalan Sözleşme": "1.5 Yıl (2028)", "Maliyet (€M)": 3.0, "Maaş (€M/yıl)": 1.4, "Yabancı": 1, "Taktik": 8.0, "Darboğaz": 6.8, "Tempo": 7.0, "Verim": 7.5, "Etki": 7.3, "Oyuna Uyum": "İyi (8.0/10)", "Kadroya Katkısı": "Düşük maliyetli hız ve geçiş tehdidi"},
+        {"Oyuncu": "Eren Dinkçi (Werder Bremen)", "Mevki": "Sağ Kanat", "Yaş": "25 (Orta Yaş)", "Kalan Sözleşme": "1.5 Yıl (2028)", "Maliyet (€M)": 6.0, "Maaş (€M/yıl)": 2.2, "Yabancı": 0, "Taktik": 8.5, "Darboğaz": 8.0, "Tempo": 8.2, "Verim": 8.1, "Etki": 8.2, "Oyuna Uyum": "Yüksek (8.5/10)", "Kadroya Katkısı": "Yerli statüsünde patlayıcı hız ve pres"},
+        {"Oyuncu": "Yusuf Sarı (Başakşehir)", "Mevki": "Sağ Kanat", "Yaş": "28 (Tecrübeli)", "Kalan Sözleşme": "1.5 Yıl (2028)", "Maliyet (€M)": 3.5, "Maaş (€M/yıl)": 1.6, "Yabancı": 0, "Taktik": 8.1, "Darboğaz": 7.4, "Tempo": 7.5, "Verim": 7.6, "Etki": 7.7, "Oyuna Uyum": "İyi (8.1/10)", "Kadroya Katkısı": "Lig içi hazır yerli dripling ve orta tehdidi"},
+        {"Oyuncu": "Koji Miyoshi (Bochum)", "Mevki": "Sağ Kanat/10", "Yaş": "29 (Tecrübeli)", "Kalan Sözleşme": "1.5 Yıl (2028)", "Maliyet (€M)": 2.5, "Maaş (€M/yıl)": 1.3, "Yabancı": 1, "Taktik": 8.2, "Darboğaz": 7.1, "Tempo": 7.4, "Verim": 7.5, "Etki": 7.6, "Oyuna Uyum": "İyi (8.2/10)", "Kadroya Katkısı": "Düşük maliyetli dar alan tekniği ve pres"},
+
+        # Stoper
+        {"Oyuncu": "Martin Vitik (Bologna)", "Mevki": "Sağ Stoper", "Yaş": "23 (Genç)", "Kalan Sözleşme": "2.5 Yıl (2029)", "Maliyet (€M)": 9.0, "Maaş (€M/yıl)": 2.6, "Yabancı": 1, "Taktik": 9.4, "Darboğaz": 8.9, "Tempo": 8.2, "Verim": 8.2, "Etki": 8.8, "Oyuna Uyum": "Mükemmel (9.4/10)", "Kadroya Katkısı": "Önde baskıda hızlı kademe ve oyun kurulumu"},
+        {"Oyuncu": "Caleb Okoli (Leicester)", "Mevki": "Sağ Stoper", "Yaş": "25 (Orta Yaş)", "Kalan Sözleşme": "2.5 Yıl (2029)", "Maliyet (€M)": 8.0, "Maaş (€M/yıl)": 2.8, "Yabancı": 1, "Taktik": 8.4, "Darboğaz": 8.3, "Tempo": 8.1, "Verim": 7.9, "Etki": 8.2, "Oyuna Uyum": "Yüksek (8.4/10)", "Kadroya Katkısı": "Fiziksel ikili mücadele ve açık alan savunması"},
+        {"Oyuncu": "Taha Altıkardeş (Göztepe)", "Mevki": "Stoper", "Yaş": "23 (Genç)", "Kalan Sözleşme": "1.5 Yıl (2028)", "Maliyet (€M)": 3.5, "Maaş (€M/yıl)": 1.0, "Yabancı": 0, "Taktik": 7.9, "Darboğaz": 6.6, "Tempo": 6.8, "Verim": 7.0, "Etki": 7.1, "Oyuna Uyum": "İyi (7.9/10)", "Kadroya Katkısı": "Yerli genç stoper derinliği ve atletizm"},
+        {"Oyuncu": "Merih Demiral (Al-Ahli)", "Mevki": "Stoper", "Yaş": "28 (Tecrübeli)", "Kalan Sözleşme": "6 Ay (Haz 2027)", "Maliyet (€M)": 8.0, "Maaş (€M/yıl)": 4.8, "Yabancı": 0, "Taktik": 7.5, "Darboğaz": 8.8, "Tempo": 8.5, "Verim": 8.6, "Etki": 8.3, "Oyuna Uyum": "Orta (7.5/10)", "Kadroya Katkısı": "Ceza sahası savunması ve liderlik"},
+
+        # Merkez Orta Saha / 6-8 Numara
+        {"Oyuncu": "Nicolas Raskin (Rangers)", "Mevki": "Merkez/8 No", "Yaş": "25 (Orta Yaş)", "Kalan Sözleşme": "1.5 Yıl (2028)", "Maliyet (€M)": 7.0, "Maaş (€M/yıl)": 2.8, "Yabancı": 1, "Taktik": 8.9, "Darboğaz": 8.6, "Tempo": 8.1, "Verim": 8.0, "Etki": 8.5, "Oyuna Uyum": "Yüksek (8.9/10)", "Kadroya Katkısı": "Deplasmanda orta saha direnci ve pres"},
+        {"Oyuncu": "Joe Willock (Newcastle)", "Mevki": "Box-to-Box", "Yaş": "27 (Orta Yaş)", "Kalan Sözleşme": "6 Ay (Haz 2027)", "Maliyet (€M)": 10.0, "Maaş (€M/yıl)": 4.0, "Yabancı": 1, "Taktik": 8.7, "Darboğaz": 8.8, "Tempo": 8.4, "Verim": 8.3, "Etki": 8.6, "Oyuna Uyum": "Yüksek (8.7/10)", "Kadroya Katkısı": "Top taşıma ve ceza sahasına sürpriz koşu"},
+        {"Oyuncu": "Maestro (Alanyaspor)", "Mevki": "6/8 No", "Yaş": "23 (Genç)", "Kalan Sözleşme": "2.5 Yıl (2029)", "Maliyet (€M)": 2.5, "Maaş (€M/yıl)": 0.9, "Yabancı": 1, "Taktik": 8.0, "Darboğaz": 6.7, "Tempo": 6.9, "Verim": 7.0, "Etki": 7.2, "Oyuna Uyum": "İyi (8.0/10)", "Kadroya Katkısı": "Lig içi düşük maliyetli dinamizm"},
+        {"Oyuncu": "Berkay Özcan (Başakşehir)", "Mevki": "8/10 No", "Yaş": "28 (Tecrübeli)", "Kalan Sözleşme": "1.5 Yıl (2028)", "Maliyet (€M)": 3.0, "Maaş (€M/yıl)": 1.5, "Yabancı": 0, "Taktik": 7.8, "Darboğaz": 6.5, "Tempo": 6.6, "Verim": 6.8, "Etki": 7.0, "Oyuna Uyum": "İyi (7.8/10)", "Kadroya Katkısı": "Yerli pas kalitesi ve rotasyon"},
+        {"Oyuncu": "Emirhan İlkhan (Torino)", "Mevki": "Merkez/8 No", "Yaş": "22 (Genç)", "Kalan Sözleşme": "6 Ay (Haz 2027)", "Maliyet (€M)": 3.5, "Maaş (€M/yıl)": 1.4, "Yabancı": 0, "Taktik": 8.3, "Darboğaz": 7.2, "Tempo": 7.3, "Verim": 8.2, "Etki": 7.7, "Oyuna Uyum": "Yüksek (8.3/10)", "Kadroya Katkısı": "Yerli genç dinamizm, top taşıma ve pres"},
+        {"Oyuncu": "İsak Vural (Pisa)", "Mevki": "8/10 No", "Yaş": "20 (Genç)", "Kalan Sözleşme": "2.5 Yıl (2029)", "Maliyet (€M)": 3.0, "Maaş (€M/yıl)": 0.9, "Yabancı": 0, "Taktik": 8.0, "Darboğaz": 6.9, "Tempo": 7.0, "Verim": 8.4, "Etki": 7.5, "Oyuna Uyum": "İyi (8.0/10)", "Kadroya Katkısı": "Yerli yüksek potansiyel, teknik ve dikine pas"},
+
+        # Bekler
+        {"Oyuncu": "Zeki Çelik (Juventus)", "Mevki": "Sağ Bek", "Yaş": "29 (Tecrübeli)", "Kalan Sözleşme": "2.5 Yıl (2029)", "Maliyet (€M)": 8.5, "Maaş (€M/yıl)": 3.4, "Yabancı": 0, "Taktik": 8.6, "Darboğaz": 8.1, "Tempo": 8.0, "Verim": 7.8, "Etki": 8.2, "Oyuna Uyum": "Yüksek (8.6/10)", "Kadroya Katkısı": "Yerli sağ bek, savunma disiplini"},
+
+        # Forvet
+        {"Oyuncu": "Rômulo (RB Leipzig)", "Mevki": "Santrfor", "Yaş": "24 (Orta Yaş)", "Kalan Sözleşme": "3.5 Yıl (2030)", "Maliyet (€M)": 12.0, "Maaş (€M/yıl)": 3.5, "Yabancı": 1, "Taktik": 8.6, "Darboğaz": 8.2, "Tempo": 8.0, "Verim": 7.8, "Etki": 8.2, "Oyuna Uyum": "Yüksek (8.6/10)", "Kadroya Katkısı": "Fizik güç, bağlantı oyunu ve bitiricilik"},
+        {"Oyuncu": "Bertuğ Yıldırım (Başakşehir)", "Mevki": "Santrfor", "Yaş": "24 (Orta Yaş)", "Kalan Sözleşme": "2.5 Yıl (2029)", "Maliyet (€M)": 4.0, "Maaş (€M/yıl)": 1.3, "Yabancı": 0, "Taktik": 7.9, "Darboğaz": 7.0, "Tempo": 7.1, "Verim": 7.0, "Etki": 7.3, "Oyuna Uyum": "İyi (7.9/10)", "Kadroya Katkısı": "Yerli santrfor, hava topu"},
+        {"Oyuncu": "Tiago Tomás (Stuttgart)", "Mevki": "Santrfor/Kanat", "Yaş": "24 (Orta Yaş)", "Kalan Sözleşme": "1.5 Yıl (2028)", "Maliyet (€M)": 7.5, "Maaş (€M/yıl)": 2.5, "Yabancı": 1, "Taktik": 8.5, "Darboğaz": 8.1, "Tempo": 8.3, "Verim": 8.0, "Etki": 8.3, "Oyuna Uyum": "Yüksek (8.5/10)", "Kadroya Katkısı": "Önde pres başlatan hareketli forvet"},
     ]
 
-    filtered = [c for c in candidates if c["Yaş"] in age_filter]
+    def matches_age(age_str: str) -> bool:
+        return any(seg.split(" ")[0] in age_str for seg in age_filter)
+
+    def matches_pos(pos_str: str) -> bool:
+        mapping = {
+            "Sağ Kanat": ["Sağ Kanat"],
+            "Stoper": ["Stoper"],
+            "Orta Saha": ["Merkez", "Box-to-Box", "6/8 No", "8/10 No"],
+            "Bek": ["Bek"],
+            "Santrfor": ["Santrfor"],
+        }
+        return any(k in pos_str for g in pos_filter for k in mapping.get(g, []))
+
+    display_cols = ["Oyuncu", "Mevki", "Yaş", "Kalan Sözleşme", "Maliyet (€M)", "Maaş (€M/yıl)", "Yabancı", "Etki", "Oyuna Uyum", "Kadroya Katkısı"]
+
+    filtered = [c for c in candidates if matches_age(c["Yaş"]) and matches_pos(c["Mevki"])]
     best_combo, best_impact = [], -1.0
     for r in range(1, min(3, len(filtered)) + 1):
         for combo in itertools.combinations(filtered, r):
@@ -73,9 +125,43 @@ with tab3:
     st.markdown("#### Önerilen Optimal Transfer Paketi")
     if best_combo:
         st.success(f"Toplam Maliyet: **€{sum(c['Maliyet (€M)'] for c in best_combo):.1f}M** | Toplam Etki Skoru: **{best_impact:.1f}**")
-        st.dataframe(pd.DataFrame(best_combo), use_container_width=True, hide_index=True)
+        st.dataframe(pd.DataFrame(best_combo)[display_cols], use_container_width=True, hide_index=True)
     else:
         st.warning("Seçilen kısıtlara uygun kombinasyon bulunamadı. Bütçeyi veya yabancı sınırını artırın.")
 
-    st.markdown("#### Tüm Aday Havuzu (Yaş × Maliyet Matrisi)")
-    st.dataframe(pd.DataFrame(filtered), use_container_width=True, hide_index=True)
+    st.markdown("#### Bütçe & Kısıt Uygunluk Durumu (Kim Olur, Kim Olmaz?)")
+    status_rows = []
+    for c in candidates:
+        reasons = []
+        if not matches_age(c["Yaş"]):
+            reasons.append("Yaş filtresi dışı")
+        if not matches_pos(c["Mevki"]):
+            reasons.append("Mevki filtresi dışı")
+        if c["Maliyet (€M)"] > budget:
+            reasons.append("Bütçe üstü")
+        if c["Yabancı"] > max_foreign:
+            reasons.append("Yabancı sınırı dışı")
+        status = "✅ Uygun (Alınabilir)" if not reasons else "❌ " + ", ".join(reasons)
+        row = {k: c[k] for k in display_cols}
+        row["Durum"] = status
+        status_rows.append(row)
+
+    st.dataframe(pd.DataFrame(status_rows), use_container_width=True, hide_index=True)
+
+    st.markdown("#### Oyuncu Etki Skoru Detayı (Parametre Kırılımı)")
+    selected_player = st.selectbox("Detayını görmek istediğiniz oyuncuyu seçin:", [c["Oyuncu"] for c in candidates])
+    p_data = next(c for c in candidates if c["Oyuncu"] == selected_player)
+    m1, m2, m3, m4, m5 = st.columns(5)
+    m1.metric("Taktik Uyum (%35)", f"{p_data['Taktik']:.1f}/10")
+    m2.metric("Darboğaz Çözümü (%30)", f"{p_data['Darboğaz']:.1f}/10")
+    m3.metric("Tempo & Fizik (%20)", f"{p_data['Tempo']:.1f}/10")
+    m4.metric("Maliyet/Yaş Verimi (%15)", f"{p_data['Verim']:.1f}/10")
+    m5.metric("Toplam Etki Skoru", f"{p_data['Etki']:.1f}/10")
+
+    st.markdown("#### Gönderilecekler / Yabancı Kontenjanı Açılacak İsimler")
+    departures = [
+        {"Oyuncu": "Milot Rashica", "Mevki": "Sağ Kanat", "Durum": "Ayrılık Öncelikli", "Gerekçe": "Vincenzo Italiano'nun yüksek tempolu/direkt kanat planına uymuyor"},
+        {"Oyuncu": "Tiago Djaló", "Mevki": "Stoper", "Durum": "Ayrılık Değerlendiriliyor", "Gerekçe": "Sağ stoperde Martin Vitik gibi oyun kurucu profil için kontenjan açılması"},
+        {"Oyuncu": "Wilfred Ndidi / Václav Černý", "Mevki": "Orta Saha / Kanat", "Durum": "Teklif Gelirse Satış", "Gerekçe": "Bütçe ve yabancı kontenjanı esnekliği yaratmak"},
+    ]
+    st.dataframe(pd.DataFrame(departures), use_container_width=True, hide_index=True)
