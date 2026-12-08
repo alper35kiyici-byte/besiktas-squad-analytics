@@ -60,8 +60,9 @@ with tab3:
     base_foreign = c2.slider("Başlangıç Yabancı Kontenjanı", 0, 4, 2, 1)
     budget = base_budget + extra_budget
     max_foreign = base_foreign + extra_foreign
-    if extra_budget > 0:
-        st.info(f"Satışlar sonrası **Toplam Bütçe: €{budget:.1f}M** | **Toplam Yabancı Kontenjanı: {max_foreign}**")
+    b_col, f_col = st.columns(2)
+    b_col.metric("Kullanılabilir Toplam Bütçe", f"€{budget:.1f}M", f"+€{extra_budget:.1f}M satıştan" if extra_budget > 0 else None)
+    f_col.metric("Kullanılabilir Yabancı Kontenjanı", f"{max_foreign}", f"+{extra_foreign} satıştan" if extra_foreign > 0 else None)
     age_filter = c3.multiselect("Yaş Segmenti", ["Genç (<=23)", "Orta Yaş (24-27)", "Tecrübeli (28+)"], default=["Genç (<=23)", "Orta Yaş (24-27)", "Tecrübeli (28+)"])
     pos_groups = ["Sağ Kanat", "Stoper", "Orta Saha", "Bek", "Santrfor"]
     pos_filter = c4.multiselect("Mevki Filtresi", pos_groups, default=pos_groups)
