@@ -1,5 +1,7 @@
 # Beşiktaş JK - Kadro ve Transfer Karar Destek Analizi (Süper Lig)
 
+**Canlı İnteraktif Dashboard (Streamlit):** https://besiktas-squad-analytics-psb9n9yhhcor3h8qkb7wt3.streamlit.app/
+
 Endüstri Mühendisliği bakış açısıyla (darboğaz tespiti, rakip kıyaslaması ve kısıtlar altında optimizasyon) Beşiktaş futbol takımı için veri odaklı karar destek vaka çalışması.
 
 ## Proje Yapısı (3 Ayaklı Yaklaşım)
