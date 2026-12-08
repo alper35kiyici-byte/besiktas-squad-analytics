@@ -55,11 +55,21 @@ with tab3:
     extra_budget = (4.0 if sell_rashica else 0.0) + (3.5 if sell_djalo else 0.0) + (4.5 if sell_cerny else 0.0)
     extra_foreign = (1 if sell_rashica else 0) + (1 if sell_djalo else 0) + (1 if sell_cerny else 0)
 
+    if "budget_slider" not in st.session_state:
+        st.session_state["budget_slider"] = 15.0
+        st.session_state["prev_extra_budget"] = 0.0
+    if "foreign_slider" not in st.session_state:
+        st.session_state["foreign_slider"] = 2
+        st.session_state["prev_extra_foreign"] = 0
+
+    st.session_state["budget_slider"] = min(37.0, max(5.0, st.session_state["budget_slider"] + (extra_budget - st.session_state["prev_extra_budget"])))
+    st.session_state["prev_extra_budget"] = extra_budget
+    st.session_state["foreign_slider"] = min(7, max(0, st.session_state["foreign_slider"] + (extra_foreign - st.session_state["prev_extra_foreign"])))
+    st.session_state["prev_extra_foreign"] = extra_foreign
+
     c1, c2, c3, c4 = st.columns(4)
-    base_budget = c1.slider("Başlangıç Transfer Bütçesi (€M)", 5.0, 25.0, 15.0, 0.5)
-    base_foreign = c2.slider("Başlangıç Yabancı Kontenjanı", 0, 4, 2, 1)
-    budget = base_budget + extra_budget
-    max_foreign = base_foreign + extra_foreign
+    budget = c1.slider("Toplam Transfer Bütçesi (€M)", 5.0, 37.0, key="budget_slider", step=0.5)
+    max_foreign = c2.slider("Toplam Yabancı Kontenjanı", 0, 7, key="foreign_slider", step=1)
     b_col, f_col = st.columns(2)
     b_col.metric("Kullanılabilir Toplam Bütçe", f"€{budget:.1f}M", f"+€{extra_budget:.1f}M satıştan" if extra_budget > 0 else None)
     f_col.metric("Kullanılabilir Yabancı Kontenjanı", f"{max_foreign}", f"+{extra_foreign} satıştan" if extra_foreign > 0 else None)
