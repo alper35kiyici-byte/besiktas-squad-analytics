@@ -199,20 +199,49 @@ with tab3:
         elif "Santrfor" in c["Mevki"]:
             xi["ST"] = (f"★ {name_short}", 50, 86)
 
-    pitch_fig, pitch_ax = plt.subplots(figsize=(7, 4.8))
-    pitch_ax.set_facecolor("#1E5631")
-    pitch_ax.add_patch(patches.Rectangle((0, 0), 100, 100, fill=False, edgecolor="white", linewidth=2))
-    pitch_ax.axhline(50, color="white", linewidth=1.2)
-    pitch_ax.set_xlim(0, 100)
-    pitch_ax.set_ylim(0, 100)
-    pitch_ax.set_xticks([])
-    pitch_ax.set_yticks([])
-    for role, (pname, px, py) in xi.items():
-        is_new = pname.startswith("★")
-        pitch_ax.scatter(px, py, s=220, color="#E30A17" if is_new else "#111111", edgecolors="white", zorder=3)
-        pitch_ax.text(px, py - 5.5, pname, ha="center", va="top", color="white", fontsize=8, fontweight="bold" if is_new else "normal")
-    pitch_ax.set_title("4-2-3-1 Öngörülen İlk 11 (Kırmızı = Seçilen Transferler)", color="black", fontweight="bold")
-    st.pyplot(pitch_fig)
+    col_xi, col_rad = st.columns(2)
+
+    with col_xi:
+        pitch_fig, pitch_ax = plt.subplots(figsize=(6, 4.3))
+        pitch_ax.set_facecolor("#1E5631")
+        pitch_ax.add_patch(patches.Rectangle((0, 0), 100, 100, fill=False, edgecolor="white", linewidth=2))
+        pitch_ax.axhline(50, color="white", linewidth=1.2)
+        pitch_ax.set_xlim(0, 100)
+        pitch_ax.set_ylim(0, 100)
+        pitch_ax.set_xticks([])
+        pitch_ax.set_yticks([])
+        for role, (pname, px, py) in xi.items():
+            is_new = pname.startswith("★")
+            pitch_ax.scatter(px, py, s=190, color="#E30A17" if is_new else "#111111", edgecolors="white", zorder=3)
+            pitch_ax.text(px, py - 5.5, pname, ha="center", va="top", color="white", fontsize=7.5, fontweight="bold" if is_new else "normal")
+        pitch_ax.set_title("4-2-3-1 Öngörülen İlk 11 (Kırmızı = Seçilen)", color="black", fontweight="bold", fontsize=10.5)
+        st.pyplot(pitch_fig)
+
+    with col_rad:
+        rc1, rc2 = st.columns(2)
+        p_names = [c["Oyuncu"] for c in candidates]
+        p1_name = rc1.selectbox("1. Oyuncu", p_names, index=0, key="radar_p1")
+        p2_name = rc2.selectbox("2. Oyuncu", p_names, index=1, key="radar_p2")
+        p1 = next(c for c in candidates if c["Oyuncu"] == p1_name)
+        p2 = next(c for c in candidates if c["Oyuncu"] == p2_name)
+
+        cats = ["Taktik", "Darboğaz", "Tempo", "Verim"]
+        angles = [i * (2 * 3.14159265 / len(cats)) for i in range(len(cats))]
+        angles += angles[:1]
+        v1 = [p1[k] for k in cats] + [p1[cats[0]]]
+        v2 = [p2[k] for k in cats] + [p2[cats[0]]]
+
+        r_fig, r_ax = plt.subplots(figsize=(5.2, 4.0), subplot_kw=dict(polar=True))
+        r_ax.plot(angles, v1, color="#E30A17", linewidth=2, label=p1_name.split(" (")[0])
+        r_ax.fill(angles, v1, color="#E30A17", alpha=0.2)
+        r_ax.plot(angles, v2, color="#111111", linewidth=2, label=p2_name.split(" (")[0])
+        r_ax.fill(angles, v2, color="#111111", alpha=0.15)
+        r_ax.set_xticks(angles[:-1])
+        r_ax.set_xticklabels(cats, fontweight="bold", fontsize=9)
+        r_ax.set_ylim(0, 10)
+        r_ax.legend(loc="upper right", bbox_to_anchor=(1.25, 1.15), frameon=False, fontsize=8.5)
+        st.pyplot(r_fig)
+        plt.close(r_fig)
 
     # --- Beklenen Performans Projeksiyonu (xPPG) ---
     in_impact = sum(c["Etki"] for c in active_combo)
@@ -286,67 +315,45 @@ with tab3:
     sc1.info(f"**Senaryo A (Genç <=23):** {len(young_pool)} aday | Ort. Maliyet: €{sum(c['Maliyet (€M)'] for c in young_pool)/max(len(young_pool),1):.1f}M | Ort. Etki: {sum(c['Etki'] for c in young_pool)/max(len(young_pool),1):.1f}")
     sc2.info(f"**Senaryo B (Hazır 24+):** {len(vet_pool)} aday | Ort. Maliyet: €{sum(c['Maliyet (€M)'] for c in vet_pool)/max(len(vet_pool),1):.1f}M | Ort. Etki: {sum(c['Etki'] for c in vet_pool)/max(len(vet_pool),1):.1f}")
 
-    st.markdown("#### Bütçe & Kısıt Uygunluk Durumu (Kim Olur, Kim Olmaz?)")
-    status_rows = []
-    for c in candidates:
-        reasons = []
-        if not matches_age(c["Yaş"]):
-            reasons.append("Yaş filtresi dışı")
-        if not matches_pos(c["Mevki"]):
-            reasons.append("Mevki filtresi dışı")
-        if c["Maliyet (€M)"] > budget:
-            reasons.append("Bonservis üstü")
-        if c["Maaş (€M/yıl)"] > max_wage:
-            reasons.append("Maaş tavanı üstü")
-        if c["Yabancı"] > max_foreign:
-            reasons.append("Yabancı sınırı dışı")
-        status = "✅ Uygun (Alınabilir)" if not reasons else "❌ " + ", ".join(reasons)
-        row = {k: c[k] for k in display_cols}
-        row["Durum"] = status
-        status_rows.append(row)
+    with st.expander("Tüm Aday Havuzu & Kısıt Uygunluk Durumu (20 Oyuncu)"):
+        status_rows = []
+        for c in candidates:
+            reasons = []
+            if not matches_age(c["Yaş"]):
+                reasons.append("Yaş filtresi dışı")
+            if not matches_pos(c["Mevki"]):
+                reasons.append("Mevki filtresi dışı")
+            if c["Maliyet (€M)"] > budget:
+                reasons.append("Bonservis üstü")
+            if c["Maaş (€M/yıl)"] > max_wage:
+                reasons.append("Maaş tavanı üstü")
+            if c["Yabancı"] > max_foreign:
+                reasons.append("Yabancı sınırı dışı")
+            status = "✅ Uygun (Alınabilir)" if not reasons else "❌ " + ", ".join(reasons)
+            row = {k: c[k] for k in display_cols}
+            row["Durum"] = status
+            status_rows.append(row)
 
-    st.dataframe(pd.DataFrame(status_rows), use_container_width=True, hide_index=True)
+        st.dataframe(pd.DataFrame(status_rows), use_container_width=True, hide_index=True)
 
-    st.markdown("#### Oyuncu Etki Skoru Detayı (Parametre Kırılımı)")
-    selected_player = st.selectbox("Detayını görmek istediğiniz oyuncuyu seçin:", [c["Oyuncu"] for c in candidates])
-    p_data = next(c for c in candidates if c["Oyuncu"] == selected_player)
-    m1, m2, m3, m4, m5 = st.columns(5)
-    m1.metric("Taktik Uyum (%35)", f"{p_data['Taktik']:.1f}/10")
-    m2.metric("Darboğaz Çözümü (%30)", f"{p_data['Darboğaz']:.1f}/10")
-    m3.metric("Tempo & Fizik (%20)", f"{p_data['Tempo']:.1f}/10")
-    m4.metric("Maliyet/Yaş Verimi (%15)", f"{p_data['Verim']:.1f}/10")
-    m5.metric("Toplam Etki Skoru", f"{p_data['Etki']:.1f}/10")
+    d_col1, d_col2 = st.columns(2)
+    with d_col1:
+        st.markdown("#### Oyuncu Etki Skoru Detayı")
+        selected_player = st.selectbox("Oyuncu seçin:", [c["Oyuncu"] for c in candidates])
+        p_data = next(c for c in candidates if c["Oyuncu"] == selected_player)
+        m1, m2, m3 = st.columns(3)
+        m1.metric("Taktik (%35)", f"{p_data['Taktik']:.1f}/10")
+        m2.metric("Darboğaz (%30)", f"{p_data['Darboğaz']:.1f}/10")
+        m3.metric("Tempo (%20)", f"{p_data['Tempo']:.1f}/10")
+        m4, m5 = st.columns(2)
+        m4.metric("Maliyet/Yaş (%15)", f"{p_data['Verim']:.1f}/10")
+        m5.metric("Toplam Etki", f"{p_data['Etki']:.1f}/10")
 
-    st.markdown("#### İki Oyuncu Kıyaslama (Radar Grafiği)")
-    rc1, rc2 = st.columns(2)
-    p_names = [c["Oyuncu"] for c in candidates]
-    p1_name = rc1.selectbox("1. Oyuncu", p_names, index=0, key="radar_p1")
-    p2_name = rc2.selectbox("2. Oyuncu", p_names, index=1, key="radar_p2")
-    p1 = next(c for c in candidates if c["Oyuncu"] == p1_name)
-    p2 = next(c for c in candidates if c["Oyuncu"] == p2_name)
-
-    cats = ["Taktik", "Darboğaz", "Tempo", "Verim"]
-    angles = [i * (2 * 3.14159265 / len(cats)) for i in range(len(cats))]
-    angles += angles[:1]
-    v1 = [p1[k] for k in cats] + [p1[cats[0]]]
-    v2 = [p2[k] for k in cats] + [p2[cats[0]]]
-
-    r_fig, r_ax = plt.subplots(figsize=(5.5, 4.5), subplot_kw=dict(polar=True))
-    r_ax.plot(angles, v1, color="#E30A17", linewidth=2, label=p1_name.split(" (")[0])
-    r_ax.fill(angles, v1, color="#E30A17", alpha=0.2)
-    r_ax.plot(angles, v2, color="#111111", linewidth=2, label=p2_name.split(" (")[0])
-    r_ax.fill(angles, v2, color="#111111", alpha=0.15)
-    r_ax.set_xticks(angles[:-1])
-    r_ax.set_xticklabels(cats, fontweight="bold")
-    r_ax.set_ylim(0, 10)
-    r_ax.legend(loc="upper right", bbox_to_anchor=(1.25, 1.15), frameon=False)
-    st.pyplot(r_fig)
-    plt.close(r_fig)
-
-    st.markdown("#### Gönderilecekler / Yabancı Kontenjanı Açılacak İsimler")
-    departures = [
-        {"Oyuncu": "Milot Rashica", "Mevki": "Sağ Kanat", "Durum": "Ayrılık Öncelikli", "Gerekçe": "Vincenzo Italiano'nun yüksek tempolu/direkt kanat planına uymuyor"},
-        {"Oyuncu": "Tiago Djaló", "Mevki": "Stoper", "Durum": "Ayrılık Değerlendiriliyor", "Gerekçe": "Sağ stoperde Martin Vitik gibi oyun kurucu profil için kontenjan açılması"},
-        {"Oyuncu": "Wilfred Ndidi / Václav Černý", "Mevki": "Orta Saha / Kanat", "Durum": "Teklif Gelirse Satış", "Gerekçe": "Bütçe ve yabancı kontenjanı esnekliği yaratmak"},
-    ]
-    st.dataframe(pd.DataFrame(departures), use_container_width=True, hide_index=True)
+    with d_col2:
+        st.markdown("#### Gönderilecekler / Kontenjan Açılacaklar")
+        departures = [
+            {"Oyuncu": "Milot Rashica", "Mevki": "Sağ Kanat", "Durum": "Ayrılık Öncelikli"},
+            {"Oyuncu": "Tiago Djaló", "Mevki": "Stoper", "Durum": "Değerlendiriliyor"},
+            {"Oyuncu": "Wilfred Ndidi / Václav Černý", "Mevki": "Orta Saha / Kanat", "Durum": "Teklif Gelirse"},
+        ]
+        st.dataframe(pd.DataFrame(departures), use_container_width=True, hide_index=True)
