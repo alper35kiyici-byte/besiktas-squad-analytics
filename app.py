@@ -183,17 +183,17 @@ with tab3:
     # --- İlk 11 Saha Dizilişi (4-2-3-1) ---
     st.markdown("#### İlk 11 Saha Dizilişi Simülasyonu (4-2-3-1)")
     xi = {
-        "KL": ("Mert Günok", 50, 8),
-        "SĞB": ("Svensson / Yeni", 82, 24),
-        "SĞS": ("Uduokhai / Yeni", 63, 22),
-        "SLS": ("Yasin Özcan", 37, 22),
+        "KL": ("Alexander Nübel", 50, 8),
+        "SĞB": ("Taylan Bulut", 82, 24),
+        "SĞS": ("Tiago Djaló", 63, 22),
+        "SLS": ("Emirhan Topçu", 37, 22),
         "SLB": ("Rıdvan Yılmaz", 18, 24),
         "DOS1": ("Salih Özcan", 38, 44),
-        "DOS2": ("Orkun Kökçü", 62, 44),
-        "SĞK": ("Yeni Sağ Kanat", 82, 66),
-        "OOS": ("Rafa Silva", 50, 68),
-        "SLK": ("Semih Kılıçsoy", 18, 66),
-        "ST": ("Yeni / Santrfor", 50, 86),
+        "DOS2": ("Junior Olaitan", 62, 44),
+        "SĞK": ("Ernest Poku", 82, 66),
+        "OOS": ("Orkun Kökçü", 50, 68),
+        "SLK": ("Leandro Trossard", 18, 66),
+        "ST": ("Dušan Vlahović", 50, 86),
     }
     for c in best_combo:
         name_short = c["Oyuncu"].split(" (")[0]
