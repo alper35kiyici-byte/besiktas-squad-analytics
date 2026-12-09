@@ -214,6 +214,21 @@ with tab3:
     pitch_ax.set_title("4-2-3-1 Öngörülen İlk 11 (Kırmızı = Seçilen Transferler)", color="black", fontweight="bold")
     st.pyplot(pitch_fig)
 
+    # --- Beklenen Performans Projeksiyonu (xPPG) ---
+    in_impact = sum(c["Etki"] for c in active_combo)
+    out_drag = (1.5 if sell_rashica else 0.0) + (1.2 if sell_djalo else 0.0) + (1.4 if sell_cerny else 0.0)
+    net_gain = max(0.0, in_impact - out_drag)
+    proj_ppg = min(2.75, bjk_26["PPG"] + net_gain * 0.012)
+    proj_away = min(2.40, bjk_26["Away_PPG"] + net_gain * 0.018)
+    proj_gf = min(2.90, bjk_26["GF_pg"] + net_gain * 0.011)
+
+    st.markdown("#### Transfer Sonrası Beklenen Performans Projeksiyonu")
+    e1, e2, e3 = st.columns(3)
+    e1.metric("Beklenen PPG", f"{proj_ppg:.2f}", f"{proj_ppg - bjk_26['PPG']:+.2f} vs mevcut")
+    e2.metric("Beklenen Deplasman PPG", f"{proj_away:.2f}", f"{proj_away - bjk_26['Away_PPG']:+.2f} vs mevcut")
+    e3.metric("Beklenen Gol / Maç", f"{proj_gf:.2f}", f"{proj_gf - bjk_26['GF_pg']:+.2f} vs mevcut")
+    st.caption("Not: Seçilen gelen/giden oyuncuların Etki Skoruna dayalı simülasyon projeksiyonudur.")
+
     # --- Görselli PDF Raporu (2 Sayfa) ---
     if active_combo:
         pdf_buf = io.BytesIO()
