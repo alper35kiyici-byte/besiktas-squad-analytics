@@ -317,6 +317,32 @@ with tab3:
     m4.metric("Maliyet/Yaş Verimi (%15)", f"{p_data['Verim']:.1f}/10")
     m5.metric("Toplam Etki Skoru", f"{p_data['Etki']:.1f}/10")
 
+    st.markdown("#### İki Oyuncu Kıyaslama (Radar Grafiği)")
+    rc1, rc2 = st.columns(2)
+    p_names = [c["Oyuncu"] for c in candidates]
+    p1_name = rc1.selectbox("1. Oyuncu", p_names, index=0, key="radar_p1")
+    p2_name = rc2.selectbox("2. Oyuncu", p_names, index=1, key="radar_p2")
+    p1 = next(c for c in candidates if c["Oyuncu"] == p1_name)
+    p2 = next(c for c in candidates if c["Oyuncu"] == p2_name)
+
+    cats = ["Taktik", "Darboğaz", "Tempo", "Verim"]
+    angles = [i * (2 * 3.14159265 / len(cats)) for i in range(len(cats))]
+    angles += angles[:1]
+    v1 = [p1[k] for k in cats] + [p1[cats[0]]]
+    v2 = [p2[k] for k in cats] + [p2[cats[0]]]
+
+    r_fig, r_ax = plt.subplots(figsize=(5.5, 4.5), subplot_kw=dict(polar=True))
+    r_ax.plot(angles, v1, color="#E30A17", linewidth=2, label=p1_name.split(" (")[0])
+    r_ax.fill(angles, v1, color="#E30A17", alpha=0.2)
+    r_ax.plot(angles, v2, color="#111111", linewidth=2, label=p2_name.split(" (")[0])
+    r_ax.fill(angles, v2, color="#111111", alpha=0.15)
+    r_ax.set_xticks(angles[:-1])
+    r_ax.set_xticklabels(cats, fontweight="bold")
+    r_ax.set_ylim(0, 10)
+    r_ax.legend(loc="upper right", bbox_to_anchor=(1.25, 1.15), frameon=False)
+    st.pyplot(r_fig)
+    plt.close(r_fig)
+
     st.markdown("#### Gönderilecekler / Yabancı Kontenjanı Açılacak İsimler")
     departures = [
         {"Oyuncu": "Milot Rashica", "Mevki": "Sağ Kanat", "Durum": "Ayrılık Öncelikli", "Gerekçe": "Vincenzo Italiano'nun yüksek tempolu/direkt kanat planına uymuyor"},
