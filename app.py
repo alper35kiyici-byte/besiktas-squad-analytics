@@ -1,6 +1,9 @@
 import os
+import io
 import itertools
 import pandas as pd
+import matplotlib.pyplot as plt
+import matplotlib.patches as patches
 import streamlit as st
 
 from analyze_besiktas import compute_team_stats, RIVALS
@@ -69,15 +72,13 @@ with tab3:
     st.session_state["foreign_slider"] = min(max_f, max(0, st.session_state["foreign_slider"] + (extra_foreign - st.session_state["prev_extra_foreign"])))
     st.session_state["prev_extra_foreign"] = extra_foreign
 
-    c1, c2, c3, c4 = st.columns(4)
-    budget = c1.slider("Toplam Transfer Bütçesi (€M)", 5.0, max_b, key="budget_slider", step=0.5)
-    max_foreign = c2.slider("Toplam Yabancı Kontenjanı", 0, max_f, key="foreign_slider", step=1)
-    b_col, f_col = st.columns(2)
-    b_col.metric("Kullanılabilir Toplam Bütçe", f"€{budget:.1f}M", f"+€{extra_budget:.1f}M satıştan" if extra_budget > 0 else None)
-    f_col.metric("Kullanılabilir Yabancı Kontenjanı", f"{max_foreign}", f"+{extra_foreign} satıştan" if extra_foreign > 0 else None)
-    age_filter = c3.multiselect("Yaş Segmenti", ["Genç (<=23)", "Orta Yaş (24-27)", "Tecrübeli (28+)"], default=["Genç (<=23)", "Orta Yaş (24-27)", "Tecrübeli (28+)"])
+    c1, c2, c3, c4, c5 = st.columns(5)
+    budget = c1.slider("Bonservis Bütçesi (€M)", 5.0, max_b, key="budget_slider", step=0.5)
+    max_wage = c2.slider("Yıllık Maaş Tavanı (€M)", 2.0, 15.0, 8.5, 0.5)
+    max_foreign = c3.slider("Yabancı Kontenjanı", 0, max_f, key="foreign_slider", step=1)
+    age_filter = c4.multiselect("Yaş Segmenti", ["Genç (<=23)", "Orta Yaş (24-27)", "Tecrübeli (28+)"], default=["Genç (<=23)", "Orta Yaş (24-27)", "Tecrübeli (28+)"])
     pos_groups = ["Sağ Kanat", "Stoper", "Orta Saha", "Bek", "Santrfor"]
-    pos_filter = c4.multiselect("Mevki Filtresi", pos_groups, default=pos_groups)
+    pos_filter = c5.multiselect("Mevki Filtresi", pos_groups, default=pos_groups)
 
     with st.expander("Etki Skoru & Maaş Skalası Nasıl Hesaplanıyor?"):
         st.markdown("""
@@ -142,7 +143,11 @@ with tab3:
     best_combo, best_impact = [], -1.0
     for r in range(1, min(3, len(filtered)) + 1):
         for combo in itertools.combinations(filtered, r):
-            if sum(c["Maliyet (€M)"] for c in combo) <= budget and sum(c["Yabancı"] for c in combo) <= max_foreign:
+            if (
+                sum(c["Maliyet (€M)"] for c in combo) <= budget
+                and sum(c["Maaş (€M/yıl)"] for c in combo) <= max_wage
+                and sum(c["Yabancı"] for c in combo) <= max_foreign
+            ):
                 imp = sum(c["Etki"] for c in combo)
                 if imp > best_impact:
                     best_impact = imp
@@ -150,10 +155,82 @@ with tab3:
 
     st.markdown("#### Önerilen Optimal Transfer Paketi")
     if best_combo:
-        st.success(f"Toplam Maliyet: **€{sum(c['Maliyet (€M)'] for c in best_combo):.1f}M** | Toplam Etki Skoru: **{best_impact:.1f}**")
+        tot_cost = sum(c["Maliyet (€M)"] for c in best_combo)
+        tot_wage = sum(c["Maaş (€M/yıl)"] for c in best_combo)
+        st.success(f"Bonservis: **€{tot_cost:.1f}M** | Yıllık Maaş: **€{tot_wage:.1f}M** | Toplam Etki Skoru: **{best_impact:.1f}**")
         st.dataframe(pd.DataFrame(best_combo)[display_cols], use_container_width=True, hide_index=True)
+
+        # --- Tek Tıkla PDF Raporu ---
+        pdf_buf = io.BytesIO()
+        p_fig, p_ax = plt.subplots(figsize=(8.27, 11.69))
+        p_ax.axis("off")
+        lines = [
+            "BEŞİKTAŞ JK — TRANSFER & KADRO KARAR DESTEK RAPORU",
+            f"2026-27 Performans: {bjk_26['PPG']:.2f} PPG | İç Saha: {bjk_26['Home_PPG']:.2f} | Deplasman: {bjk_26['Away_PPG']:.2f}",
+            f"Kısıtlar: Bonservis <= €{budget:.1f}M | Maaş <= €{max_wage:.1f}M/yıl | Yabancı <= {max_foreign}",
+            "",
+            f"ÖNERİLEN OPTİMAL PAKET (Etki: {best_impact:.1f} | Bonservis: €{tot_cost:.1f}M | Maaş: €{tot_wage:.1f}M):",
+        ]
+        for c in best_combo:
+            lines.append(f" • {c['Oyuncu']} ({c['Mevki']}, {c['Yaş']}) - €{c['Maliyet (€M)']}M + €{c['Maaş (€M/yıl)']}M/yıl | Etki: {c['Etki']}")
+        p_ax.text(0.05, 0.95, "\n".join(lines), va="top", ha="left", fontsize=10, family="sans-serif")
+        p_fig.savefig(pdf_buf, format="pdf", bbox_inches="tight")
+        plt.close(p_fig)
+        st.download_button("Yönetici Özeti PDF İndir", data=pdf_buf.getvalue(), file_name="besiktas_transfer_raporu.pdf", mime="application/pdf")
     else:
-        st.warning("Seçilen kısıtlara uygun kombinasyon bulunamadı. Bütçeyi veya yabancı sınırını artırın.")
+        st.warning("Seçilen kısıtlara uygun kombinasyon bulunamadı. Bütçeyi, maaş tavanını veya yabancı sınırını artırın.")
+
+    # --- İlk 11 Saha Dizilişi (4-2-3-1) ---
+    st.markdown("#### İlk 11 Saha Dizilişi Simülasyonu (4-2-3-1)")
+    xi = {
+        "KL": ("Mert Günok", 50, 8),
+        "SĞB": ("Svensson / Yeni", 82, 24),
+        "SĞS": ("Uduokhai / Yeni", 63, 22),
+        "SLS": ("Yasin Özcan", 37, 22),
+        "SLB": ("Rıdvan Yılmaz", 18, 24),
+        "DOS1": ("Salih Özcan", 38, 44),
+        "DOS2": ("Orkun Kökçü", 62, 44),
+        "SĞK": ("Yeni Sağ Kanat", 82, 66),
+        "OOS": ("Rafa Silva", 50, 68),
+        "SLK": ("Semih Kılıçsoy", 18, 66),
+        "ST": ("Yeni / Santrfor", 50, 86),
+    }
+    for c in best_combo:
+        name_short = c["Oyuncu"].split(" (")[0]
+        if "Kanat" in c["Mevki"]:
+            xi["SĞK"] = (f"★ {name_short}", 82, 66)
+        elif "Stoper" in c["Mevki"]:
+            xi["SĞS"] = (f"★ {name_short}", 63, 22)
+        elif "No" in c["Mevki"] or "Box" in c["Mevki"]:
+            xi["DOS2"] = (f"★ {name_short}", 62, 44)
+        elif "Bek" in c["Mevki"]:
+            xi["SĞB"] = (f"★ {name_short}", 82, 24)
+        elif "Santrfor" in c["Mevki"]:
+            xi["ST"] = (f"★ {name_short}", 50, 86)
+
+    pitch_fig, pitch_ax = plt.subplots(figsize=(7, 4.8))
+    pitch_ax.set_facecolor("#1E5631")
+    pitch_ax.add_patch(patches.Rectangle((0, 0), 100, 100, fill=False, edgecolor="white", linewidth=2))
+    pitch_ax.axhline(50, color="white", linewidth=1.2)
+    pitch_ax.set_xlim(0, 100)
+    pitch_ax.set_ylim(0, 100)
+    pitch_ax.set_xticks([])
+    pitch_ax.set_yticks([])
+    for role, (pname, px, py) in xi.items():
+        is_new = pname.startswith("★")
+        pitch_ax.scatter(px, py, s=220, color="#E30A17" if is_new else "#111111", edgecolors="white", zorder=3)
+        pitch_ax.text(px, py - 5.5, pname, ha="center", va="top", color="white", fontsize=8, fontweight="bold" if is_new else "normal")
+    pitch_ax.set_title("4-2-3-1 Öngörülen İlk 11 (Kırmızı = Yeni Transferler)", color="black", fontweight="bold")
+    st.pyplot(pitch_fig)
+    plt.close(pitch_fig)
+
+    # --- Senaryo Kıyaslama Modu ---
+    st.markdown("#### Senaryo Kıyaslaması: Genç & Gelecek vs Hazır Yıldız")
+    sc1, sc2 = st.columns(2)
+    young_pool = [c for c in candidates if "Genç" in c["Yaş"]]
+    vet_pool = [c for c in candidates if "Tecrübeli" in c["Yaş"] or "Orta Yaş" in c["Yaş"]]
+    sc1.info(f"**Senaryo A (Genç <=23):** {len(young_pool)} aday | Ort. Maliyet: €{sum(c['Maliyet (€M)'] for c in young_pool)/max(len(young_pool),1):.1f}M | Ort. Etki: {sum(c['Etki'] for c in young_pool)/max(len(young_pool),1):.1f}")
+    sc2.info(f"**Senaryo B (Hazır 24+):** {len(vet_pool)} aday | Ort. Maliyet: €{sum(c['Maliyet (€M)'] for c in vet_pool)/max(len(vet_pool),1):.1f}M | Ort. Etki: {sum(c['Etki'] for c in vet_pool)/max(len(vet_pool),1):.1f}")
 
     st.markdown("#### Bütçe & Kısıt Uygunluk Durumu (Kim Olur, Kim Olmaz?)")
     status_rows = []
@@ -164,7 +241,9 @@ with tab3:
         if not matches_pos(c["Mevki"]):
             reasons.append("Mevki filtresi dışı")
         if c["Maliyet (€M)"] > budget:
-            reasons.append("Bütçe üstü")
+            reasons.append("Bonservis üstü")
+        if c["Maaş (€M/yıl)"] > max_wage:
+            reasons.append("Maaş tavanı üstü")
         if c["Yabancı"] > max_foreign:
             reasons.append("Yabancı sınırı dışı")
         status = "✅ Uygun (Alınabilir)" if not reasons else "❌ " + ", ".join(reasons)
