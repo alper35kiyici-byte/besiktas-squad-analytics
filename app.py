@@ -4,6 +4,7 @@ import itertools
 import pandas as pd
 import matplotlib.pyplot as plt
 import matplotlib.patches as patches
+from matplotlib.backends.backend_pdf import PdfPages
 import streamlit as st
 
 from analyze_besiktas import compute_team_stats, RIVALS
@@ -159,29 +160,19 @@ with tab3:
         tot_wage = sum(c["Maaş (€M/yıl)"] for c in best_combo)
         st.success(f"Bonservis: **€{tot_cost:.1f}M** | Yıllık Maaş: **€{tot_wage:.1f}M** | Toplam Etki Skoru: **{best_impact:.1f}**")
         st.dataframe(pd.DataFrame(best_combo)[display_cols], use_container_width=True, hide_index=True)
-
-        # --- Tek Tıkla PDF Raporu ---
-        pdf_buf = io.BytesIO()
-        p_fig, p_ax = plt.subplots(figsize=(8.27, 11.69))
-        p_ax.axis("off")
-        lines = [
-            "BEŞİKTAŞ JK — TRANSFER & KADRO KARAR DESTEK RAPORU",
-            f"2026-27 Performans: {bjk_26['PPG']:.2f} PPG | İç Saha: {bjk_26['Home_PPG']:.2f} | Deplasman: {bjk_26['Away_PPG']:.2f}",
-            f"Kısıtlar: Bonservis <= €{budget:.1f}M | Maaş <= €{max_wage:.1f}M/yıl | Yabancı <= {max_foreign}",
-            "",
-            f"ÖNERİLEN OPTİMAL PAKET (Etki: {best_impact:.1f} | Bonservis: €{tot_cost:.1f}M | Maaş: €{tot_wage:.1f}M):",
-        ]
-        for c in best_combo:
-            lines.append(f" • {c['Oyuncu']} ({c['Mevki']}, {c['Yaş']}) - €{c['Maliyet (€M)']}M + €{c['Maaş (€M/yıl)']}M/yıl | Etki: {c['Etki']}")
-        p_ax.text(0.05, 0.95, "\n".join(lines), va="top", ha="left", fontsize=10, family="sans-serif")
-        p_fig.savefig(pdf_buf, format="pdf", bbox_inches="tight")
-        plt.close(p_fig)
-        st.download_button("Yönetici Özeti PDF İndir", data=pdf_buf.getvalue(), file_name="besiktas_transfer_raporu.pdf", mime="application/pdf")
     else:
         st.warning("Seçilen kısıtlara uygun kombinasyon bulunamadı. Bütçeyi, maaş tavanını veya yabancı sınırını artırın.")
 
-    # --- İlk 11 Saha Dizilişi (4-2-3-1) ---
+    # --- Manuel Oyuncu Seçimi + İlk 11 Saha Dizilişi (4-2-3-1) ---
     st.markdown("#### İlk 11 Saha Dizilişi Simülasyonu (4-2-3-1)")
+    default_picks = [c["Oyuncu"] for c in best_combo]
+    manual_picks = st.multiselect(
+        "İlk 11'e eklenecek oyuncuları kendin seçebilir veya otomatik öneriyi kullanabilirsin:",
+        [c["Oyuncu"] for c in candidates],
+        default=default_picks,
+    )
+    active_combo = [c for c in candidates if c["Oyuncu"] in manual_picks]
+
     xi = {
         "KL": ("Alexander Nübel", 50, 8),
         "SĞB": ("Taylan Bulut", 82, 24),
@@ -195,7 +186,7 @@ with tab3:
         "SLK": ("Leandro Trossard", 18, 66),
         "ST": ("Dušan Vlahović", 50, 86),
     }
-    for c in best_combo:
+    for c in active_combo:
         name_short = c["Oyuncu"].split(" (")[0]
         if "Kanat" in c["Mevki"]:
             xi["SĞK"] = (f"★ {name_short}", 82, 66)
@@ -220,8 +211,56 @@ with tab3:
         is_new = pname.startswith("★")
         pitch_ax.scatter(px, py, s=220, color="#E30A17" if is_new else "#111111", edgecolors="white", zorder=3)
         pitch_ax.text(px, py - 5.5, pname, ha="center", va="top", color="white", fontsize=8, fontweight="bold" if is_new else "normal")
-    pitch_ax.set_title("4-2-3-1 Öngörülen İlk 11 (Kırmızı = Yeni Transferler)", color="black", fontweight="bold")
+    pitch_ax.set_title("4-2-3-1 Öngörülen İlk 11 (Kırmızı = Seçilen Transferler)", color="black", fontweight="bold")
     st.pyplot(pitch_fig)
+
+    # --- Görselli PDF Raporu (2 Sayfa) ---
+    if active_combo:
+        pdf_buf = io.BytesIO()
+        with PdfPages(pdf_buf) as pdf:
+            # Sayfa 1: Özet + 4-2-3-1 Saha Dizilişi
+            p_fig, (ax_txt, ax_pitch) = plt.subplots(2, 1, figsize=(8.27, 11.69), gridspec_kw={"height_ratios": [1, 1.4]})
+            ax_txt.axis("off")
+            a_cost = sum(c["Maliyet (€M)"] for c in active_combo)
+            a_wage = sum(c["Maaş (€M/yıl)"] for c in active_combo)
+            a_imp = sum(c["Etki"] for c in active_combo)
+            lines = [
+                "BEŞİKTAŞ JK — TRANSFER & KADRO KARAR DESTEK RAPORU",
+                f"2026-27 Performans: {bjk_26['PPG']:.2f} PPG | İç Saha: {bjk_26['Home_PPG']:.2f} | Deplasman: {bjk_26['Away_PPG']:.2f}",
+                f"Seçilen Paket: Bonservis €{a_cost:.1f}M | Maaş €{a_wage:.1f}M/yıl | Toplam Etki: {a_imp:.1f}",
+                "",
+            ]
+            for c in active_combo:
+                lines.append(f" • {c['Oyuncu']} ({c['Mevki']}, {c['Yaş']}) - €{c['Maliyet (€M)']}M + €{c['Maaş (€M/yıl)']}M/yıl | Etki: {c['Etki']}")
+            ax_txt.text(0.02, 0.95, "\n".join(lines), va="top", ha="left", fontsize=9.5, family="sans-serif")
+
+            ax_pitch.set_facecolor("#1E5631")
+            ax_pitch.add_patch(patches.Rectangle((0, 0), 100, 100, fill=False, edgecolor="white", linewidth=2))
+            ax_pitch.axhline(50, color="white", linewidth=1.2)
+            ax_pitch.set_xlim(0, 100)
+            ax_pitch.set_ylim(0, 100)
+            ax_pitch.set_xticks([])
+            ax_pitch.set_yticks([])
+            for role, (pname, px, py) in xi.items():
+                is_new = pname.startswith("★")
+                ax_pitch.scatter(px, py, s=200, color="#E30A17" if is_new else "#111111", edgecolors="white", zorder=3)
+                ax_pitch.text(px, py - 5.5, pname, ha="center", va="top", color="white", fontsize=8, fontweight="bold" if is_new else "normal")
+            ax_pitch.set_title("4-2-3-1 Öngörülen İlk 11 (Kırmızı = Seçilen Transferler)", fontweight="bold")
+            plt.tight_layout()
+            pdf.savefig(p_fig)
+            plt.close(p_fig)
+
+            # Sayfa 2: Rakip Kıyaslaması & Darboğaz Grafikleri
+            p2_fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(8.27, 11.69))
+            ax1.imshow(plt.imread(os.path.join(OUT_DIR, "besiktas_vs_rivals_2627.png")))
+            ax1.axis("off")
+            ax2.imshow(plt.imread(os.path.join(OUT_DIR, "besiktas_home_away_bottleneck.png")))
+            ax2.axis("off")
+            plt.tight_layout()
+            pdf.savefig(p2_fig)
+            plt.close(p2_fig)
+
+        st.download_button("Görselli Yönetici Özeti PDF İndir", data=pdf_buf.getvalue(), file_name="besiktas_transfer_raporu.pdf", mime="application/pdf")
     plt.close(pitch_fig)
 
     # --- Senaryo Kıyaslama Modu ---
